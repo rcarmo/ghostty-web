@@ -2252,7 +2252,12 @@ export class Terminal implements ITerminalCore {
     // Get the link at this position. Guard the async result so a disposed
     // terminal or a newer click cannot activate an old lookup.
     const requestId = ++this.linkClickRequestId;
-    const link = await this.linkDetector.getLinkAt(x, bufferRow);
+    // Firefox can block window.open after an await, even for a cached URL.
+    // Built-in OSC 8 and URL providers are synchronous; keep their activation
+    // in the native click task. Custom async providers retain the guarded path.
+    const link =
+      this.linkDetector.getLinkAtSync(x, bufferRow) ??
+      (await this.linkDetector.getLinkAt(x, bufferRow));
     if (requestId !== this.linkClickRequestId || this.isDisposed || !this.isOpen) return;
 
     if (link) {

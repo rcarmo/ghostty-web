@@ -37,6 +37,22 @@ export class LinkDetector {
    * @param row Absolute row in buffer (0-based)
    * @returns Link at position, or undefined if none
    */
+  /** Resolve synchronous providers within the click's user-activation task. */
+  getLinkAtSync(col: number, row: number): ILink | undefined {
+    const line = this.terminal.buffer.active.getLine(row);
+    if (!line || col < 0 || col >= line.length || !line.getCell(col)) return undefined;
+    for (const provider of this.providers) {
+      let result: ILink | undefined;
+      let synchronous = true;
+      provider.provideLinks(row, (links) => {
+        if (synchronous) result = links?.find((link) => this.isPositionInLink(col, row, link));
+      });
+      synchronous = false;
+      if (result) return result;
+    }
+    return undefined;
+  }
+
   async getLinkAt(col: number, row: number): Promise<ILink | undefined> {
     const line = this.terminal.buffer.active.getLine(row);
     if (!line || col < 0 || col >= line.length) {

@@ -3221,6 +3221,15 @@ var M = class {
 	registerProvider(e) {
 		this.providers.push(e), this.invalidateCache();
 	}
+	getLinkAtSync(e, t) {
+		let n = this.terminal.buffer.active.getLine(t);
+		if (!(!n || e < 0 || e >= n.length || !n.getCell(e))) for (let n of this.providers) {
+			let r, i = !0;
+			if (n.provideLinks(t, (n) => {
+				i && (r = n?.find((n) => this.isPositionInLink(e, t, n)));
+			}), i = !1, r) return r;
+		}
+	}
 	async getLinkAt(e, t) {
 		let n = this.terminal.buffer.active.getLine(t);
 		if (!(!n || e < 0 || e >= n.length) && n.getCell(e)) {
@@ -6629,7 +6638,7 @@ var Sn = "\n@group(0) @binding(0) var picture: texture_2d<f32>;\nstruct Vertex {
 			if (!this.canvas || !this.renderer || !this.linkDetector || !this.wasmTerm) return;
 			let t = this.canvas.getBoundingClientRect(), n = Math.floor((e.clientX - t.left) / this.renderer.charWidth), r = Math.floor((e.clientY - t.top) / this.renderer.charHeight), i = this.visualToLogicalColumn(n, r), a = r, o = this.wasmTerm.getScrollbackLength(), s, c = this.getViewportY(), l = Math.max(0, Math.floor(c));
 			s = l > 0 ? a < l ? o - l + a : o + (a - l) : o + a;
-			let u = ++this.linkClickRequestId, d = await this.linkDetector.getLinkAt(i, s);
+			let u = ++this.linkClickRequestId, d = this.linkDetector.getLinkAtSync(i, s) ?? await this.linkDetector.getLinkAt(i, s);
 			if (u === this.linkClickRequestId && !this.isDisposed && this.isOpen && d) {
 				let t = this.options.onLinkClick?.(d.text, e) ?? !1;
 				t || d.activate(e), (t || e.ctrlKey || e.metaKey) && e.preventDefault();

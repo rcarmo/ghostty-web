@@ -2088,6 +2088,8 @@ export declare class LinkDetector {
      * @param row Absolute row in buffer (0-based)
      * @returns Link at position, or undefined if none
      */
+    /** Resolve synchronous providers within the click's user-activation task. */
+    getLinkAtSync(col: number, row: number): ILink | undefined;
     getLinkAt(col: number, row: number): Promise<ILink | undefined>;
     /**
      * Scan a row for links using all registered providers

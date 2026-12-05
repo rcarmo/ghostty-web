@@ -221,7 +221,7 @@ const term = new Terminal({
 });
 ```
 
-Async hover and click lookups are guarded so stale results cannot overwrite newer hover state or activate after disposal.
+Built-in URL and OSC 8 links resolve and open synchronously during the click, preserving Firefox's popup user activation even without prior hover. Async custom-provider and hover lookups remain guarded so stale results cannot overwrite newer hover state or activate after disposal.
 
 **Custom Link Providers**
 

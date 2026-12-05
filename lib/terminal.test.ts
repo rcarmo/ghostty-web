@@ -228,6 +228,46 @@ describe('Terminal', () => {
       }
     });
 
+    test('opens cold URL and OSC 8 links synchronously during modifier-click', async () => {
+      const term = await createIsolatedTerminal({ cols: 80, rows: 24 });
+      term.open(container!);
+      const url = 'https://example.com/terminal';
+      await new Promise<void>((resolve) =>
+        term.write(`${url}\r\n\x1b]8;;${url}\x07OSC LINK\x1b]8;;\x07`, resolve)
+      );
+      const canvas = term.renderer!.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+      try {
+        for (const row of [0, 1]) {
+          const click = (modifier: 'ctrl' | 'meta' | 'none') =>
+            canvas.dispatchEvent(
+              new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                view: window,
+                ctrlKey: modifier === 'ctrl',
+                metaKey: modifier === 'meta',
+                clientX: rect.left + term.renderer!.charWidth * 2.5,
+                clientY: rect.top + term.renderer!.charHeight * (row + 0.5),
+              })
+            );
+          open.mockClear();
+          click('none');
+          expect(open).not.toHaveBeenCalled();
+          click('ctrl');
+          // Assert before yielding: opening after await loses Firefox activation.
+          expect(open).toHaveBeenCalledTimes(1);
+          expect(open).toHaveBeenLastCalledWith(url, '_blank', 'noopener,noreferrer');
+          click('meta');
+          expect(open).toHaveBeenCalledTimes(2);
+        }
+      } finally {
+        open.mockRestore();
+        term.dispose();
+      }
+    });
+
     test('refresh requests a complete repaint from retained terminal state', async () => {
       const term = await createIsolatedTerminal();
       term.open(container!);
